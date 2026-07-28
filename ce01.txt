@@ -1,0 +1,20 @@
+/interface bridge
+add name=bridge1 vlan-filtering=yes
+/interface ethernet
+set [ find default-name=ether4 ] disable-running-check=no name=ether1
+set [ find default-name=ether1 ] comment=PTP-LINK-MPLS disable-running-check=no name=ether2
+set [ find default-name=ether2 ] comment=PTP-VLAN10-PC01 disable-running-check=no name=ether3
+set [ find default-name=ether3 ] comment=PTP-VLAN20-PC01 disable-running-check=no name=ether4
+/interface bridge port
+add bridge=bridge1 frame-types=admit-only-untagged-and-priority-tagged interface=ether3 pvid=10
+add bridge=bridge1 frame-types=admit-only-vlan-tagged interface=ether2
+add bridge=bridge1 frame-types=admit-only-untagged-and-priority-tagged interface=ether4 pvid=20
+/interface bridge vlan
+add bridge=bridge1 tagged=ether2 untagged=ether3 vlan-ids=10
+add bridge=bridge1 tagged=ether2 untagged=ether4 vlan-ids=20
+/ip dhcp-client
+add interface=ether1
+/system identity
+set name=CE-01
+/tool romon
+set enabled=yes

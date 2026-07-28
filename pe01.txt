@@ -1,0 +1,35 @@
+/interface bridge
+add frame-types=admit-only-vlan-tagged name=bridge-vpls vlan-filtering=yes
+/interface ethernet
+set [ find default-name=ether1 ] comment=PTP-P01 disable-running-check=no mtu=1600
+set [ find default-name=ether2 ] comment=PTP-P02 disable-running-check=no mtu=1600
+set [ find default-name=ether3 ] comment=PTP-CE01 disable-running-check=no
+set [ find default-name=ether4 ] disable-running-check=no
+/interface vpls
+add arp=enabled disabled=no mac-address=02:D7:64:C8:CC:E9 mtu=1500 name=vpls1 peer=10.255.255.4 vpls-id=\
+    65000:1
+/routing ospf instance
+add disabled=no name=ospf-instance-1
+/routing ospf area
+add disabled=no instance=ospf-instance-1 name=ospf-backbone
+/interface bridge port
+add bridge=bridge-vpls frame-types=admit-only-vlan-tagged interface=ether3
+add bridge=bridge-vpls frame-types=admit-only-vlan-tagged interface=vpls1
+/interface bridge vlan
+add bridge=bridge-vpls tagged=ether3,vpls1 vlan-ids=10,20
+/ip address
+add address=10.255.255.2 interface=lo network=10.255.255.2
+add address=10.0.0.0/31 comment=PTP-P01 interface=ether1 network=10.0.0.0
+add address=10.0.0.2/31 comment=PTP-P02 interface=ether2 network=10.0.0.2
+/mpls ldp
+add disabled=no lsr-id=10.255.255.2
+/mpls ldp interface
+add disabled=no interface=ether1
+add disabled=no interface=ether2
+/routing ospf interface-template
+add area=ospf-backbone comment=default-ptp disabled=no interfaces=ether1,ether2 type=ptp use-bfd=yes
+add area=ospf-backbone comment=default-passive disabled=no interfaces=lo passive
+/system identity
+set name=PE-01
+/tool romon
+set enabled=yes

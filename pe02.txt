@@ -1,0 +1,45 @@
+/interface bridge
+add frame-types=admit-only-vlan-tagged name=bridge-vpls vlan-filtering=yes
+/interface ethernet
+set [ find default-name=ether1 ] comment=PTP-P01 disable-running-check=no mtu=\
+    1600
+set [ find default-name=ether2 ] comment=PTP-P02 disable-running-check=no mtu=\
+    1600
+set [ find default-name=ether3 ] comment=PTP-CE02 disable-running-check=no
+set [ find default-name=ether4 ] disable-running-check=no
+/interface vpls
+add arp=enabled bridge=bridge-vpls disabled=no mac-address=02:32:55:C4:47:8D \
+    mtu=1500 name=vpls1 peer=10.255.255.2 vpls-id=65000:1
+/routing ospf instance
+add disabled=no name=ospf-instance-1
+/routing ospf area
+add disabled=no instance=ospf-instance-1 name=ospf-backbone-area
+/interface bridge port
+add bridge=bridge-vpls frame-types=admit-only-vlan-tagged interface=ether3
+add bridge=bridge-vpls frame-types=admit-only-vlan-tagged interface=vpls1
+/interface bridge vlan
+add bridge=bridge-vpls tagged=ether3,vpls1 vlan-ids=10,20
+/ip address
+add address=10.255.255.4 interface=lo network=10.255.255.4
+add address=10.0.0.9/31 comment=PTP-P02 interface=ether2 network=10.0.0.8
+add address=10.0.0.7/31 comment=PTP-P01 interface=ether1 network=10.0.0.6
+/ip dhcp-client
+add interface=ether1
+/mpls ldp
+add disabled=no lsr-id=10.255.255.4
+/mpls ldp interface
+add disabled=no interface=ether1
+add disabled=no interface=ether2
+/routing ospf interface-template
+add area=ospf-backbone-area comment=default-ptp disabled=no interfaces=\
+    ether1,ether2 type=ptp use-bfd=yes
+add area=ospf-backbone-area comment=passive disabled=no interfaces=lo passive
+/snmp community
+set [ find default=yes ] disabled=yes
+add addresses=192.168.1.5/32 name=zabbix
+/system identity
+set name=PE-02
+/tool romon
+set enabled=yes
+/tool sniffer
+set filter-interface=ether3
